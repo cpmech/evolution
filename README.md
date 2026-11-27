@@ -15,9 +15,9 @@ Differential evolution and hybrid genetic algorithms for constrained single- and
 ## Quick Example
 
 ```rust
-use evolution::{Config, NoArgs, Problem};
+use evolution::{Config, NoArgs, Problem, Solver};
 
-// Define a 2D sphere optimization problem: min x0^2 + x1^2
+// Define an unconstrained 2D optimization problem: min (1 + x0)^2 + x1^2
 let problem = Problem::new_continuous(
     &[-5.0, -5.0],
     &[5.0, 5.0],
@@ -25,16 +25,20 @@ let problem = Problem::new_continuous(
     0,
     0,
     |f, _g, _h, x, _args: &mut NoArgs| {
-        f[0] = x[0] * x[0] + x[1] * x[1];
+        f[0] = (1.0 + x[0]) * (1.0 + x[0]) + x[1] * x[1];
         Ok(())
     },
 )?;
 
 let mut config = Config::new();
-config.set_n_sol(40).set_t_max(100);
+config.set_n_sol(40).set_t_max(80).set_seed(1234);
 
-assert_eq!(problem.nf(), 1);
-assert_eq!(problem.n_flt(), 2);
-assert_eq!(config.n_sol(), 40);
+let mut solver = Solver::new(&config, problem)?;
+let mut args: NoArgs = 0;
+let stats = solver.solve(&mut args, None)?;
+
+assert!(stats.n_feasible > 0);
+let best = solver.best_feasible().ok_or("solution should be found")?;
+assert!(best.ova()[0] < 1.0e-3);
 # Ok::<(), evolution::StrError>(())
 ```
