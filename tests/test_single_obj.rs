@@ -389,7 +389,6 @@ fn test_single_obj_p1() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!((best.ova()[0] - 13.59085).abs() < 0.2);
 }
@@ -419,7 +418,6 @@ fn test_single_obj_p3() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!((best.ova()[0] - (-30665.539)).abs() < 50.0);
 }
@@ -434,7 +432,6 @@ fn test_single_obj_p4() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!(best.ova()[0] <= -1.8);
 }
@@ -449,7 +446,6 @@ fn test_single_obj_p5() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!((best.ova()[0] - 2.34021).abs() < 0.2);
 }
@@ -464,7 +460,6 @@ fn test_single_obj_p6() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!((best.ova()[0] - 680.63006).abs() < 5.0);
 }
@@ -479,7 +474,6 @@ fn test_single_obj_p7() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!((best.ova()[0] - 24.30621).abs() < 2.0);
 }
@@ -494,7 +488,6 @@ fn test_single_obj_p8() {
     let stats = solver.solve(&mut args, None).unwrap();
     assert!(stats.n_feasible > 0);
     let best = solver.best_feasible().unwrap();
-    println!("P2 best: {:?}", best.ova());
     assert!(best.is_feasible());
     assert!(best.ova()[0] < 8000.0);
 }

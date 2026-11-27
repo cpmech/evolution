@@ -659,4 +659,14 @@ mod tests {
         assert_eq!(ws.o_min().len(), 2);
         assert_eq!(ws.o_max().len(), 2);
     }
+
+    #[test]
+    fn test_metrics_workspace_grow_and_empty_front() {
+        let mut mw = MetricsWorkspace::new(2, 1, 0, 1);
+        let mut sols = vec![Individual::new(3, 2, 2, 0), Individual::new(3, 2, 2, 0)];
+        sols[0].ova_mut().copy_from_slice(&[1.0, 2.0]);
+        sols[1].ova_mut().copy_from_slice(&[2.0, 1.0]);
+        assert!(mw.compute(&mut sols, 2).is_ok());
+        assert_eq!(mw.front_indices(99).len(), 0);
+    }
 }

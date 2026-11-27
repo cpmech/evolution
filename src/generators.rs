@@ -600,4 +600,20 @@ mod tests {
         initialize_individuals(&mut empty_sols, &cfg, &prob, &mut rng).unwrap();
         assert!(empty_sols.is_empty());
     }
+
+    #[test]
+    fn test_generators_edge_cases() {
+        let primes = generate_first_1000_primes();
+        assert_eq!(primes[0], 2);
+        assert_eq!(primes[999], 7919);
+
+        let mut rng = seed_group_rng(42, 0, 0, 0);
+        let prob = Problem::new_continuous(&[-5.0, 10.0], &[5.0, 20.0], 1, 0, 0, |_, _, _, _, _: &mut u8| Ok(())).unwrap();
+        let mut cfg = Config::default();
+        cfg.set_initializer(Initializer::LatinHypercube { duplication: 1 });
+        let mut sols = vec![Individual::new(2, 0, 1, 0); 1];
+        initialize_individuals(&mut sols, &cfg, &prob, &mut rng).unwrap();
+        assert_eq!(sols[0].flt()[0], 0.0);
+        assert_eq!(sols[0].flt()[1], 15.0);
+    }
 }

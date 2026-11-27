@@ -42,3 +42,25 @@ let best = solver.best_feasible().ok_or("solution should be found")?;
 assert!(best.ova()[0] < 1.0e-3);
 # Ok::<(), evolution::StrError>(())
 ```
+
+## Graphical Examples
+
+The `examples/` directory contains complete demonstrations using `plotpy`:
+
+```bash
+# 2D multimodal optimization with contour and candidate solution overlay
+cargo run --release --example cross_in_tray
+
+# ZDT1 bi-objective optimization with Pareto front and analytical comparison
+cargo run --release --example zdt1_pareto
+
+# DTLZ2 3D many-objective optimization on spherical Pareto surface
+cargo run --release --example dtlz2_3d
+
+# 10-bar and 36-bar structural truss topology optimization (weight vs. displacement)
+cargo run --release --example truss_pareto
+
+# Economic and emission dispatch (EED) with cubic fuel cost curves and loss matrix
+cargo run --release --example eed_pareto
+```
+

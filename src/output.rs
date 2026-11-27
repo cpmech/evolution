@@ -138,4 +138,10 @@ mod tests {
         assert_eq!(out.best_f0().len(), 0);
         assert_eq!(out.n_feasible().len(), 0);
     }
+
+    #[test]
+    fn test_output_default() {
+        let out = Output::default();
+        assert_eq!(out.generations().len(), 0);
+    }
 }

@@ -698,4 +698,13 @@ mod tests {
         apply_clear_flt_when_zero(&mut flt, &int);
         assert_eq!(flt, vec![1.5, 0.0, 3.5, 0.0]);
     }
+
+    #[test]
+    fn test_mt_int_step_short_bounds() {
+        let mut rng = seed_group_rng(42, 0, 0, 0);
+        let mut scratch = OperatorScratch::new(1);
+        let mut ind = vec![5];
+        mt_int(&mut ind, MtInt::Step, 1.0, 1, &[], &[], &mut scratch, &mut rng);
+        assert_ne!(ind[0], 5);
+    }
 }

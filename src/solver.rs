@@ -150,47 +150,11 @@ impl<'a, A> Solver<'a, A> {
                     })
                     .collect::<Result<Vec<()>, StrError>>()?;
             } else {
-                let prob = &self.problem;
-                let cfg = &self.config;
-                for (g, (grp, g_args)) in self.groups.iter_mut().zip(group_args.iter_mut()).enumerate() {
-                    grp.rng = seed_group_rng(base_seed, trial_idx, 0, g);
-                    crate::generators::initialize_individuals(&mut grp.pool[0..grp.n_cur], cfg, prob, &mut grp.rng)?;
-                    for sol in grp.pool[0..grp.n_cur].iter_mut() {
-                        prob.evaluate(
-                            &mut sol.ova,
-                            &mut sol.oor,
-                            &mut grp.scratch_g,
-                            &mut grp.scratch_h,
-                            &sol.flt,
-                            &sol.int,
-                            cfg.eps_h,
-                            g_args,
-                        )?;
-                    }
-                }
+                init_groups_sequential(&mut self.groups, &mut group_args, &self.config, &self.problem, base_seed, trial_idx)?;
             }
 
             #[cfg(not(all(feature = "parallel", not(target_arch = "wasm32"))))]
-            {
-                let prob = &self.problem;
-                let cfg = &self.config;
-                for (g, (grp, g_args)) in self.groups.iter_mut().zip(group_args.iter_mut()).enumerate() {
-                    grp.rng = seed_group_rng(base_seed, trial_idx, 0, g);
-                    crate::generators::initialize_individuals(&mut grp.pool[0..grp.n_cur], cfg, prob, &mut grp.rng)?;
-                    for sol in grp.pool[0..grp.n_cur].iter_mut() {
-                        prob.evaluate(
-                            &mut sol.ova,
-                            &mut sol.oor,
-                            &mut grp.scratch_g,
-                            &mut grp.scratch_h,
-                            &sol.flt,
-                            &sol.int,
-                            cfg.eps_h,
-                            g_args,
-                        )?;
-                    }
-                }
-            }
+            init_groups_sequential(&mut self.groups, &mut group_args, &self.config, &self.problem, base_seed, trial_idx)?;
 
             for grp in &self.groups {
                 for (dst, src) in self.solutions[grp.start..grp.end].iter_mut().zip(&grp.pool[0..grp.n_cur]) {
@@ -277,29 +241,11 @@ impl<'a, A> Solver<'a, A> {
                     .into_iter()
                     .sum()
             } else {
-                let mut grp_feval = 0;
-                let prob = &self.problem;
-                let cfg = &self.config;
-                for (grp, g_args) in self.groups.iter_mut().zip(group_args.iter_mut()) {
-                    for _ in 0..n_steps {
-                        grp_feval += grp.evolve_one_generation(cfg, prob, g_args)?;
-                    }
-                }
-                grp_feval
+                evolve_groups_sequential(&mut self.groups, &mut group_args, &self.config, &self.problem, n_steps)?
             };
 
             #[cfg(not(all(feature = "parallel", not(target_arch = "wasm32"))))]
-            let fevals: usize = {
-                let mut grp_feval = 0;
-                let prob = &self.problem;
-                let cfg = &self.config;
-                for (grp, g_args) in self.groups.iter_mut().zip(group_args.iter_mut()) {
-                    for _ in 0..n_steps {
-                        grp_feval += grp.evolve_one_generation(cfg, prob, g_args)?;
-                    }
-                }
-                grp_feval
-            };
+            let fevals: usize = evolve_groups_sequential(&mut self.groups, &mut group_args, &self.config, &self.problem, n_steps)?;
 
             n_feval += fevals;
 
@@ -366,6 +312,7 @@ impl<'a, A> Solver<'a, A> {
             }
         }
 
+        self.metrics.compute(&mut self.solutions, self.problem.nf())?;
         sort_solutions(&mut self.solutions, 0);
         self.metrics.compute(&mut self.solutions, self.problem.nf())?;
 
@@ -474,6 +421,49 @@ impl<'a, A> Solver<'a, A> {
     pub fn problem(&self) -> &Problem<'a, A> {
         &self.problem
     }
+}
+
+fn init_groups_sequential<A>(
+    groups: &mut [GroupWorkspace<A>],
+    group_args: &mut [A],
+    config: &Config,
+    problem: &Problem<'_, A>,
+    base_seed: u64,
+    trial_idx: usize,
+) -> Result<(), StrError> {
+    for (g, (grp, g_args)) in groups.iter_mut().zip(group_args.iter_mut()).enumerate() {
+        grp.rng = seed_group_rng(base_seed, trial_idx, 0, g);
+        crate::generators::initialize_individuals(&mut grp.pool[0..grp.n_cur], config, problem, &mut grp.rng)?;
+        for sol in grp.pool[0..grp.n_cur].iter_mut() {
+            problem.evaluate(
+                &mut sol.ova,
+                &mut sol.oor,
+                &mut grp.scratch_g,
+                &mut grp.scratch_h,
+                &sol.flt,
+                &sol.int,
+                config.eps_h,
+                g_args,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn evolve_groups_sequential<A>(
+    groups: &mut [GroupWorkspace<A>],
+    group_args: &mut [A],
+    config: &Config,
+    problem: &Problem<'_, A>,
+    n_steps: usize,
+) -> Result<usize, StrError> {
+    let mut grp_feval = 0;
+    for (grp, g_args) in groups.iter_mut().zip(group_args.iter_mut()) {
+        for _ in 0..n_steps {
+            grp_feval += grp.evolve_one_generation(config, problem, g_args)?;
+        }
+    }
+    Ok(grp_feval)
 }
 
 #[cfg(test)]
@@ -772,5 +762,27 @@ mod tests {
         assert_eq!(solver.config().n_sol(), 10);
         assert_eq!(solver.problem().nf(), 1);
         assert!(!solver.pareto_front().is_empty());
+    }
+
+    #[test]
+    fn test_solver_gen_all_and_solve_many_errors() {
+        let prob = Problem::new_continuous(&[-2.0, -2.0], &[2.0, 2.0], 1, 0, 0, |f, _, _, x, _: &mut NoArgs| {
+            f[0] = x[0] * x[0] + x[1] * x[1];
+            Ok(())
+        })
+        .unwrap();
+
+        let mut cfg = Config::new();
+        cfg.set_n_sol(20).set_t_max(5).set_gen_all(true);
+        let mut solver = Solver::new(&cfg, prob).unwrap();
+        let mut args: NoArgs = 0;
+        let stats = solver.solve(&mut args, None).unwrap();
+        assert!(stats.n_feasible > 0);
+
+        assert!(solver.solve_many(0, false, &mut args).is_err());
+
+        cfg.set_use_system_seed(true);
+        let mut solver_sys = Solver::new(&cfg, solver.problem().clone()).unwrap();
+        assert!(solver_sys.solve_many(2, false, &mut args).is_ok());
     }
 }

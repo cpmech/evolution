@@ -342,4 +342,21 @@ mod tests {
         assert_eq!(b2.flt()[0], 33.0);
         assert_eq!(b1.flt()[0], 20.0);
     }
+
+    #[test]
+    fn test_group_workspace_edge_cases() {
+        assert!(GroupWorkspace::<()>::new(0, 10, 5, 1, 0, 1, 0, 0, 0, 42).is_err());
+        let grp = GroupWorkspace::<()>::new(3, 0, 10, 1, 0, 1, 0, 0, 0, 42).unwrap();
+        assert_eq!(grp.group_id(), 3);
+
+        let mut small_grp = GroupWorkspace::<()>::new(0, 0, 2, 1, 0, 1, 0, 0, 0, 42).unwrap();
+        let prob = Problem::new_continuous(&[0.0], &[1.0], 1, 0, 0, |f, _, _, x, _: &mut ()| {
+            f[0] = x[0];
+            Ok(())
+        })
+        .unwrap();
+        let cfg = Config::default();
+        let mut args = ();
+        assert!(small_grp.evolve_one_generation(&cfg, &prob, &mut args).is_err());
+    }
 }

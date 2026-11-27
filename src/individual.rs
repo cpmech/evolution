@@ -614,4 +614,20 @@ mod tests {
         sort_solutions(&mut e_vec, 0);
         assert_eq!(e_vec.len(), 2);
     }
+
+    #[test]
+    fn test_individual_clone_from_mismatched_oor_and_empty_comparison() {
+        let mut s1 = Individual::new(1, 1, 1, 2);
+        let s2 = Individual::new(1, 1, 1, 4);
+        s1.clone_from(&s2);
+        assert_eq!(s1.oor().len(), 4);
+
+        let mut e0 = Individual::new(0, 0, 0, 1);
+        let mut e1 = Individual::new(0, 0, 0, 1);
+        e0.oor_mut()[0] = 1.0;
+        e1.oor_mut()[0] = 1.0;
+        let mut e_vec = vec![e0, e1];
+        sort_solutions(&mut e_vec, 0);
+        assert_eq!(e_vec.len(), 2);
+    }
 }

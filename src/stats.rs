@@ -302,4 +302,46 @@ mod tests {
         let s = format!("{}", mstats);
         assert!(s.contains("Total samples        : 5"));
     }
+
+    #[test]
+    fn test_stats_edge_cases() {
+        let mut s_1obj = vec![Individual::new(1, 0, 1, 0)];
+        s_1obj[0].ova_mut()[0] = 1.0;
+        assert_eq!(calc_pareto_curve_error(&s_1obj, |f0| f0), None);
+
+        assert_eq!(calc_pareto_arc_length(&s_1obj, 1.0, None), None);
+        let mut s_2obj = vec![Individual::new(1, 0, 2, 0), Individual::new(1, 0, 2, 0)];
+        s_2obj[0].ova_mut()[0] = 0.0;
+        s_2obj[1].ova_mut()[0] = 1.0;
+        assert_eq!(calc_pareto_arc_length(&s_2obj, 1.0, Some(&[])), Some(0.0));
+
+        let best_ovas = vec![vec![2.0, 2.0, 2.0]];
+        let f_stats = vec![Statistics::new(&best_ovas[0])];
+        let mstats = MultiStats {
+            n_samples: 3,
+            n_feasible_runs: 3,
+            total_feval: 300,
+            mean_elapsed_seconds: 0.01,
+            total_elapsed_seconds: 0.03,
+            best_ovas,
+            best_of_best: None,
+            f_stats,
+        };
+        assert!(mstats.build_f_histogram(0, 0).is_err());
+        assert!(mstats.build_f_histogram(5, 2).is_err());
+        let hist_const = mstats.build_f_histogram(0, 2).unwrap();
+        assert_eq!(hist_const.get_counts().len(), 2);
+
+        let mstats_empty = MultiStats {
+            n_samples: 1,
+            n_feasible_runs: 0,
+            total_feval: 100,
+            mean_elapsed_seconds: 0.01,
+            total_elapsed_seconds: 0.01,
+            best_ovas: vec![vec![]],
+            best_of_best: None,
+            f_stats: vec![],
+        };
+        assert!(mstats_empty.build_f_histogram(0, 2).is_err());
+    }
 }
