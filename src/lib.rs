@@ -13,6 +13,8 @@ pub mod config;
 pub mod enums;
 /// Population sampling generators including Latin Hypercube and Halton sequences.
 pub mod generators;
+/// Continuous and discrete evolutionary reproduction and mutation operators.
+pub mod operators;
 /// Problem definition for objective functions, constraints, and variable bounds.
 pub mod problem;
 /// Internal pseudo-random number generation and shuffling utilities.
@@ -21,6 +23,7 @@ pub(crate) mod rng;
 pub use config::*;
 pub use enums::*;
 pub use generators::*;
+pub use operators::*;
 pub use problem::*;
 
 /// Error message represented as a static string slice.
