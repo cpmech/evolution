@@ -64,3 +64,22 @@ cargo run --release --example truss_pareto
 cargo run --release --example eed_pareto
 ```
 
+## Reference & Citation
+
+The core algorithms and constraint-handling strategies implemented in this crate are described in:
+
+- Paper PDF: [doc/pedroso-etal.2017.pdf](doc/pedroso-etal.2017.pdf)
+- DOI: <https://doi.org/10.1016/j.asoc.2017.09.006>
+
+```bibtex
+@article{Pedroso2017,
+  author  = {Pedroso, Dorival M. and Bonyadi, Mohammad Reza and Gallagher, Marcus},
+  title   = {Parallel evolutionary algorithm for single and multi-objective optimisation: Differential evolution and constraints handling},
+  journal = {Applied Soft Computing},
+  volume  = {61},
+  pages   = {995--1012},
+  year    = {2017},
+  doi     = {10.1016/j.asoc.2017.09.006}
+}
+```
+

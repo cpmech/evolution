@@ -27,7 +27,7 @@ Individual checks:
 
 ```bash
 # American English spell-check
-bash zscripts/check-american-english.bash --exclude data .
+bash zscripts/check-american-english.bash --allow zscripts/spelling-allow.txt --exclude data .
 
 # Formatting check
 cargo fmt --all -- --check

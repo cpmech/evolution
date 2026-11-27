@@ -5,6 +5,13 @@ edition = "2024"
 rust-version = "1.85"
 license = "MIT"
 description = "Differential evolution and hybrid genetic algorithms for constrained single and multi-objective optimization"
+homepage = "https://github.com/cpmech/evolution"
+repository = "https://github.com/cpmech/evolution"
+documentation = "https://docs.rs/evolution"
+readme = "README.md"
+categories = ["mathematics", "science"]
+keywords = ["optimization", "differential-evolution", "genetic-algorithm", "pareto", "multi-objective"]
+exclude = ["AGENTS.md", ".github/", ".gitignore", "rustfmt.toml", "zscripts/", "doc/"]
 
 [features]
 default = ["parallel"]
