@@ -17,6 +17,8 @@ pub mod generators;
 pub mod individual;
 /// Workspace for non-dominated sorting, product crowding distance, and IGD metrics.
 pub mod metrics;
+/// Continuous and discrete evolutionary reproduction and mutation operators.
+pub mod operators;
 /// Problem definition for objective functions, constraints, and variable bounds.
 pub mod problem;
 /// Internal pseudo-random number generation and shuffling utilities.
@@ -27,6 +29,7 @@ pub use enums::*;
 pub use generators::*;
 pub use individual::*;
 pub use metrics::*;
+pub use operators::*;
 pub use problem::*;
 
 /// Error message represented as a static string slice.
