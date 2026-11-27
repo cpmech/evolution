@@ -13,6 +13,10 @@ pub mod config;
 pub mod enums;
 /// Population sampling generators including Latin Hypercube and Halton sequences.
 pub mod generators;
+/// Individual solution representation and Pareto dominance relations.
+pub mod individual;
+/// Workspace for non-dominated sorting, product crowding distance, and IGD metrics.
+pub mod metrics;
 /// Problem definition for objective functions, constraints, and variable bounds.
 pub mod problem;
 /// Internal pseudo-random number generation and shuffling utilities.
@@ -21,6 +25,8 @@ pub(crate) mod rng;
 pub use config::*;
 pub use enums::*;
 pub use generators::*;
+pub use individual::*;
+pub use metrics::*;
 pub use problem::*;
 
 /// Error message represented as a static string slice.

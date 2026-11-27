@@ -1,6 +1,8 @@
 use crate::StrError;
 use crate::config::Config;
 use crate::enums::Initializer;
+use crate::individual::Individual;
+use crate::problem::Problem;
 use crate::rng::{flip_coin, rand_f64, rand_i64_inclusive, rand_usize, shuffle_slice};
 use rand::rngs::SmallRng;
 
@@ -237,6 +239,103 @@ pub(crate) fn initialize_coords(
     Ok(())
 }
 
+/// Initializes continuous and discrete coordinates directly in a slice of individuals.
+#[allow(dead_code)]
+pub(crate) fn initialize_individuals<A>(sols: &mut [Individual], config: &Config, prob: &Problem<'_, A>, rng: &mut SmallRng) -> Result<(), StrError> {
+    let n_pts = sols.len();
+    if n_pts == 0 {
+        return Ok(());
+    }
+    let n_flt = prob.n_flt();
+    let n_int = prob.n_int();
+    let flt_min = prob.flt_min();
+    let del_flt = prob.del_flt();
+    let int_min = prob.int_min();
+    let int_max = prob.int_max();
+    let del_int = prob.del_int();
+
+    // 1. Continuous variables
+    if n_flt > 0 {
+        match config.initializer {
+            Initializer::LatinHypercube { duplication } => {
+                let strata = latin_hypercube_strata(n_flt, n_pts, duplication, rng)?;
+                if n_pts == 1 {
+                    for j in 0..n_flt {
+                        sols[0].flt_mut()[j] = flt_min[j] + 0.5 * del_flt[j];
+                    }
+                } else {
+                    let denom = (n_pts - 1) as f64;
+                    for i in 0..n_pts {
+                        for j in 0..n_flt {
+                            sols[i].flt_mut()[j] = flt_min[j] + (strata[j][i] as f64) * del_flt[j] / denom;
+                        }
+                    }
+                }
+            }
+            Initializer::Halton => {
+                for i in 0..n_pts {
+                    for j in 0..n_flt {
+                        let h = halton_value(i, j)?;
+                        sols[i].flt_mut()[j] = flt_min[j] + h * del_flt[j];
+                    }
+                }
+            }
+            Initializer::Uniform => {
+                for i in 0..n_pts {
+                    for j in 0..n_flt {
+                        sols[i].flt_mut()[j] = rand_f64(flt_min[j], flt_min[j] + del_flt[j], rng);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Discrete variables
+    if n_int > 0 {
+        if config.bin_int {
+            for i in 0..n_pts {
+                for j in 0..n_int {
+                    sols[i].int_mut()[j] = if flip_coin(0.5, rng) { 1 } else { 0 };
+                }
+            }
+        } else {
+            match config.initializer {
+                Initializer::LatinHypercube { duplication } if n_pts > 1 => {
+                    let strata = latin_hypercube_strata(n_int, n_pts, duplication, rng)?;
+                    let denom = (n_pts - 1) as i128;
+                    for i in 0..n_pts {
+                        for j in 0..n_int {
+                            let s = strata[j][i] as i128;
+                            let delta = del_int[j] as i128;
+                            sols[i].int_mut()[j] = int_min[j] + ((s * delta) / denom) as i64;
+                        }
+                    }
+                }
+                _ => {
+                    for i in 0..n_pts {
+                        for j in 0..n_int {
+                            sols[i].int_mut()[j] = rand_i64_inclusive(int_min[j], int_max[j], rng);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Clear continuous when binary integer is zero
+    if config.clear_flt_when_zero && config.bin_int && n_flt == n_int {
+        for i in 0..n_pts {
+            for j in 0..n_flt {
+                if sols[i].int()[j] == 0 {
+                    sols[i].flt_mut()[j] = 0.0;
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
@@ -449,5 +548,56 @@ mod tests {
         .unwrap();
         assert_eq!(one_flt[0][0], 0.0); // -5.0 + 0.5 * 10 = 0.0
         assert_eq!(one_flt[0][1], 15.0); // 10.0 + 0.5 * 10 = 15.0
+    }
+
+    #[test]
+    fn test_initialize_individuals() {
+        let mut rng = seed_group_rng(42, 0, 0, 0);
+        let prob = Problem::new(&[-5.0, 10.0], &[5.0, 20.0], &[0, -10], &[10, 10], 1, 0, 0, |_, _, _, _, _, _: &mut u8| {
+            Ok(())
+        })
+        .unwrap();
+
+        // 1. Uniform
+        let mut cfg = Config::default();
+        cfg.set_initializer(Initializer::Uniform);
+        let mut sols = vec![Individual::new(2, 2, 1, 0); 10];
+        initialize_individuals(&mut sols, &cfg, &prob, &mut rng).unwrap();
+        for sol in &sols {
+            assert!(sol.flt()[0] >= -5.0 && sol.flt()[0] <= 5.0);
+            assert!(sol.flt()[1] >= 10.0 && sol.flt()[1] <= 20.0);
+            assert!(sol.int()[0] >= 0 && sol.int()[0] <= 10);
+            assert!(sol.int()[1] >= -10 && sol.int()[1] <= 10);
+        }
+
+        // 2. LatinHypercube
+        cfg.set_initializer(Initializer::LatinHypercube { duplication: 2 });
+        initialize_individuals(&mut sols, &cfg, &prob, &mut rng).unwrap();
+        for sol in &sols {
+            assert!(sol.flt()[0] >= -5.0 && sol.flt()[0] <= 5.0);
+        }
+
+        // 3. Halton
+        cfg.set_initializer(Initializer::Halton);
+        initialize_individuals(&mut sols, &cfg, &prob, &mut rng).unwrap();
+        for sol in &sols {
+            assert!(sol.flt()[0] >= -5.0 && sol.flt()[0] <= 5.0);
+        }
+
+        // 4. bin_int with clear_flt_when_zero
+        cfg.set_bin_int(true);
+        cfg.set_clear_flt_when_zero(true);
+        initialize_individuals(&mut sols, &cfg, &prob, &mut rng).unwrap();
+        for sol in &sols {
+            assert!(sol.int()[0] == 0 || sol.int()[0] == 1);
+            if sol.int()[0] == 0 {
+                assert_eq!(sol.flt()[0], 0.0);
+            }
+        }
+
+        // 5. Empty
+        let mut empty_sols: Vec<Individual> = Vec::new();
+        initialize_individuals(&mut empty_sols, &cfg, &prob, &mut rng).unwrap();
+        assert!(empty_sols.is_empty());
     }
 }
